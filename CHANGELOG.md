@@ -5,11 +5,13 @@
 Continuation & final polish release branched cleanly from `main` (`3204c55b99ef0267217700909d0321b1448ef5cc` / `v1.0.0`):
 
 ### Added
-- **Living Lakeside Scene & `"Light up the sky"` Birthday Wish (`src/components/LakesideWishCanvas.tsx`):**
-  - High-DPI (`dpr <= 2`), visibility-paused (`IntersectionObserver` + `document.hidden`), reduced-motion-safe HTML5 Canvas 2D layer synced to measured coordinates inside `public/media/demo/promenade-dusk.webp`.
-  - Independent undulating reflections strictly below the crescent moon (`x = 75.92%`) and 8 distant warm harbour lights (`x = 2.5%–38.2%`).
-  - Gentle horizontal water ripples and breathing ambient shoreline motes.
-  - Replayable `"Light up the sky"` choreography: golden ember trail rises from the bench → blooms into an **isotropic heart-shaped golden spark burst** (consistent aspect ratio across desktop & mobile!) → casts real-time mirrored golden shimmer directly on the water surface → settles back to calm stillness.
+- **Canzone-Inspired Living Twilight Lake Panorama (`src/components/CanzoneLakesideScene.tsx`):**
+  - Replaced the static Act V sky stage with a multi-layered faceted SVG + live HTML5 Canvas 2D twilight lake inspired by the *Canzone 2019* (`JOURNEY` / `DOUBTFUL SOUND`) visual style.
+  - Grounded angular sunset-lit mountain peaks (coral/amber ridges down to shoreline `y=502`), drifting pastel lavender/coral cloud bands, crescent moon, distant wooden harbour pier with lit cabin windows, gently bobbing wooden rowboat with two anonymous silhouettes (oxblood scarf accent) and swaying golden bow lantern.
+  - Crisp color-blocked water ripple slices aligned directly beneath sunset ridges, harbour windows, moon, and bow lantern (kept below the boat hull waterline `y >= 0.846`), plus 5 lazily drifting amber sky lanterns and subtle lens bokeh shimmer.
+  - Film-poster editorial kicker/quote in the left sky (tightened on `<=640px` to clear Star 1 and the `Off` sound pill), interactive constellation stars inside the sky, and replayable `"Light up the sky"` golden heart-spark wish rising from the boat lantern with mirrored water ripples (`dpr <= 2`, `IntersectionObserver`, `document.hidden`, and `prefers-reduced-motion` safe).
+- **Earlier v1.1 Living Lakeside Canvas (`src/components/LakesideWishCanvas.tsx`):**
+  - Retained `WishPhase` type export shared with `CanzoneLakesideScene.tsx` and `Act5Night.tsx`.
 
 ### Fixed
 - **Candle flame alignment (`Act5Night.tsx` + `theme.css`):** Measured exact wick coordinates in `prop-cake.webp` (`top_wax 49.88%, 38.17%`, `top_wick 50.33%, 35.61%`), locked flame base at `(50.1%, 37.2%)` with `object-fit: cover` inside `aspect-ratio: 1 / 1`, verified mathematically in Playwright (`<= 4px` error).

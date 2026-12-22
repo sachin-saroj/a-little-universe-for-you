@@ -120,10 +120,10 @@ test('v1.1 regression suite: lakeside wish, flame alignment, meadow reset, 3D di
   await page.waitForTimeout(500);
   await page.screenshot({ path: resolve(SHOTS, 'act5-lake-idle-1440.png') });
 
-  const canvasWrap = page.locator('.lakeside-canvas-wrap');
+  const canvasWrap = page.locator('.canzone-lake-stage');
   await page.getByTestId('light-sky-btn').click();
   // Scroll back to top of lake sky so full arc & heart bloom are framed cleanly in capture!
-  await page.locator('.promenade-sky-stage').scrollIntoViewIfNeeded();
+  await canvasWrap.scrollIntoViewIfNeeded();
   await page.waitForTimeout(650);
   await expect(canvasWrap).toHaveAttribute('data-wish-state', 'rising');
   await page.screenshot({ path: resolve(SHOTS, 'act5-lake-wish-rising-1440.png') });
@@ -194,5 +194,5 @@ test('reduced motion shows calm static heart wish bloom and completes states cle
   await expect(page.getByTestId('open-card-btn')).toBeVisible();
   await page.getByTestId('light-sky-btn').scrollIntoViewIfNeeded();
   await page.getByTestId('light-sky-btn').click();
-  await expect(page.locator('.lakeside-canvas-wrap')).toHaveAttribute('data-wish-state', 'blooming');
+  await expect(page.locator('.canzone-lake-stage')).toHaveAttribute('data-wish-state', 'blooming');
 });

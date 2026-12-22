@@ -1781,6 +1781,122 @@ input[type='range']:focus-visible {
   }
 }
 
+/* Canzone-inspired living twilight lake panorama */
+.canzone-hero-shell {
+  position: relative;
+  width: 100%;
+  background: var(--night);
+}
+
+.canzone-lake-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 360px;
+  max-height: 780px;
+  overflow: hidden;
+  background: #2a4e82;
+}
+
+@media (max-width: 640px) {
+  .canzone-lake-stage {
+    aspect-ratio: 4 / 3;
+    min-height: 320px;
+  }
+}
+
+.canzone-svg-backdrop,
+.canzone-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.canzone-canvas {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.canzone-poster-title {
+  position: absolute;
+  left: clamp(1rem, 4.5vw, 4.2rem);
+  top: clamp(1rem, 6vw, 4.2rem);
+  z-index: 3;
+  max-width: 24ch;
+  pointer-events: none;
+}
+
+.canzone-poster-kicker {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 236, 214, 0.9);
+  margin-bottom: 0.45rem;
+  text-shadow: 0 2px 10px rgba(20, 22, 48, 0.65);
+}
+
+.canzone-poster-quote {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.2rem, 0.95rem + 1.4vw, 2.25rem);
+  line-height: 1.18;
+  color: #fff6ea;
+  text-shadow: 0 2px 16px rgba(18, 20, 44, 0.72);
+}
+
+@media (max-width: 640px) {
+  .canzone-poster-title {
+    left: 14px;
+    right: 78px;
+    top: 8px;
+    max-width: none;
+  }
+  .canzone-poster-kicker {
+    font-size: 0.62rem;
+    margin-bottom: 0.15rem;
+  }
+  .canzone-poster-quote {
+    font-size: 0.92rem;
+    line-height: 1.15;
+  }
+}
+
+.cz-cloud-slow {
+  animation: czCloudDrift 34s ease-in-out infinite alternate;
+}
+
+.cz-cloud-mid {
+  animation: czCloudDrift 26s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes czCloudDrift {
+  from { transform: translateX(-18px); }
+  to { transform: translateX(22px); }
+}
+
+.cz-boat-bob {
+  transform-origin: 950px 650px;
+  animation: czBoatBob 5.8s ease-in-out infinite;
+}
+
+@keyframes czBoatBob {
+  0%, 100% { transform: translateY(0) rotate(-0.6deg); }
+  50% { transform: translateY(-5px) rotate(0.7deg); }
+}
+
+.cz-lantern-sway {
+  animation: czLanternSway 3.9s ease-in-out infinite;
+}
+
+@keyframes czLanternSway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4.5deg); }
+}
+
 .lakeside-canvas-wrap {
   position: absolute;
   inset: 0;

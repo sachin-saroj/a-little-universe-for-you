@@ -3,7 +3,8 @@ import type { GiftContent } from '../content/gift';
 import { FlowerHead } from '../components/art/Botanicals';
 import type { PlantSpec } from '../lib/botanicalSpecs';
 import { ButterflyMotif } from '../components/art/ButterflyMotif';
-import { LakesideWishCanvas, type WishPhase } from '../components/LakesideWishCanvas';
+import { CanzoneLakesideScene } from '../components/CanzoneLakesideScene';
+import type { WishPhase } from '../components/LakesideWishCanvas';
 import { Link000, Link003 } from '@/components/ui/skiper-ui/skiper40';
 
 interface Act5NightProps {
@@ -122,74 +123,23 @@ export const Act5Night: React.FC<Act5NightProps> = ({
       }`}
       aria-label="Living evening lake, birthday wish and closing letter"
     >
-      {/* Part A: Continuously living lakeside scene with Canvas reflections & "Light up the sky" */}
-      <div className="promenade-sky-stage">
-        <img
-          src={content.quietPhoto.photo ?? '/media/demo/promenade-dusk.webp'}
-          alt={content.quietPhoto.alt}
-          className="promenade-backdrop-img"
-          loading="lazy"
-          width={1440}
-          height={810}
-        />
-
-        <LakesideWishCanvas
+      {/* Part A: Living Canzone-inspired twilight mountain lake & golden heart wish */}
+      <div className="canzone-hero-shell">
+        <CanzoneLakesideScene
+          recipient={content.recipient}
+          postmarkDate={content.postmarkDate}
+          quote={content.quietPhoto.caption}
+          stars={stars}
+          activeStarId={activeStarId}
+          onSelectStar={(starId, idx) => {
+            setActiveStarId((prev) => (prev === starId ? null : starId));
+            onStarChime(STAR_FREQS[idx % STAR_FREQS.length] ?? 587.33);
+          }}
           wishTrigger={wishTrigger}
           candleOut={!lit}
           reducedMotion={reducedMotion}
           onWishPhaseChange={setWishPhase}
         />
-
-        <p className="promenade-sky-quote">{content.quietPhoto.caption}</p>
-
-        {/* Subtle constellation lines connecting the 3 sky stars */}
-        <svg
-          viewBox="0 0 100 50"
-          preserveAspectRatio="none"
-          className="promenade-constellation-svg"
-          aria-hidden="true"
-          focusable="false"
-        >
-          {stars.slice(0, -1).map((star, idx) => {
-            const next = stars[idx + 1];
-            if (!next) return null;
-            return (
-              <line
-                key={`${star.id}-${next.id}`}
-                x1={star.xPercent}
-                y1={star.yPercent * 0.5}
-                x2={next.xPercent}
-                y2={next.yPercent * 0.5}
-                stroke="rgba(255,215,177,0.34)"
-                strokeWidth="0.18"
-                strokeDasharray="0.9 1.1"
-              />
-            );
-          })}
-        </svg>
-
-        {stars.map((star, idx) => {
-          const isSelected = star.id === activeStarId;
-          return (
-            <button
-              key={star.id}
-              type="button"
-              className={`sky-star-btn ${star.magnitude === 'bright' ? 'is-bright' : ''} ${
-                isSelected ? 'is-selected' : ''
-              }`}
-              style={{ left: `${star.xPercent}%`, top: `${star.yPercent}%` }}
-              aria-pressed={isSelected}
-              aria-label={`${star.label}: ${star.title}`}
-              onClick={() => {
-                setActiveStarId((prev) => (prev === star.id ? null : star.id));
-                onStarChime(STAR_FREQS[idx % STAR_FREQS.length] ?? 587.33);
-              }}
-              data-testid={`star-btn-${idx + 1}`}
-            >
-              <span className="sky-star-dot" aria-hidden="true" />
-            </button>
-          );
-        })}
 
         {activeStar ? (
           <article className="sky-star-note" aria-live="polite" data-testid="star-note-card">
