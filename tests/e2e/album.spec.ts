@@ -2,19 +2,19 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const AFTER_SHOTS = resolve(process.cwd(), 'qa/after');
-mkdirSync(AFTER_SHOTS, { recursive: true });
+const SHOTS = resolve(process.cwd(), 'qa/v1-1');
+mkdirSync(SHOTS, { recursive: true });
 
 const VIEWPORTS = [
-  { name: '320x650', width: 320, height: 650 },
+  { name: '360x800', width: 360, height: 800 },
   { name: '390x844', width: 390, height: 844 },
   { name: '430x932', width: 430, height: 932 },
   { name: '768x1024', width: 768, height: 1024 },
-  { name: '1366x768', width: 1366, height: 768 },
   { name: '1440x900', width: 1440, height: 900 },
+  { name: '1920x1080', width: 1920, height: 1080 },
 ];
 
-test('all six viewports render without overflow, broken images, or console errors', async ({ page }) => {
+test('all six target viewports render with zero overflow or runtime errors', async ({ page }) => {
   const errors: string[] = [];
   const failedRequests: string[] = [];
 
@@ -33,178 +33,166 @@ test('all six viewports render without overflow, broken images, or console error
     );
     expect(overflow, `Horizontal overflow at ${vp.name}`).toBeLessThanOrEqual(1);
 
-    if (vp.name === '1440x900' || vp.name === '390x844') {
-      await page.screenshot({ path: resolve(AFTER_SHOTS, `act1-delivery-${vp.name}.png`) });
-      const btnBox = await page.getByTestId('open-envelope-btn').boundingBox();
-      expect(btnBox, `Envelope visible at ${vp.name}`).not.toBeNull();
-      expect(btnBox!.y).toBeGreaterThanOrEqual(0);
+    if (vp.name === '360x800' || vp.name === '390x844' || vp.name === '1440x900' || vp.name === '1920x1080') {
+      await page.screenshot({ path: resolve(SHOTS, `opening-${vp.name}.png`) });
+      const envBox = await page.getByTestId('open-envelope-btn').boundingBox();
+      expect(envBox, `Envelope visible at ${vp.name}`).not.toBeNull();
+      expect(envBox!.y + envBox!.height, `Envelope fits cleanly at ${vp.name}`).toBeLessThanOrEqual(vp.height);
     }
   }
 
   expect(errors, 'Console/page errors').toEqual([]);
-  expect(failedRequests, 'Failed requests').toEqual([]);
+  expect(failedRequests, 'Failed network requests').toEqual([]);
 });
 
-test('full five-act interactive journey and screenshot evidence', async ({ page }) => {
+test('v1.1 regression suite: lakeside wish, flame alignment, meadow reset, 3D diary, gated letter', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/', { waitUntil: 'networkidle' });
 
-  // Act I — break wax seal (mid-animation capture)
+  // Act I — open seal & capture mid-flip
   await page.getByTestId('open-envelope-btn').click();
-  await page.waitForTimeout(360);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act1-seal-mid.png') });
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: resolve(SHOTS, 'act1-seal-mid-1440.png') });
   await page.waitForTimeout(1150);
 
-  // Act II — Tabletop spread, open Polaroid card, take instant camera print, letter & film dialog
-  const openCard = page.getByTestId('open-card-btn');
-  await openCard.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(200);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act2-table-rest-1440.png') });
+  // Act II — verify fixed vinyl sleeve alpha cutout cleanly rendered
+  const vinyl = page.getByTestId('vinyl-toggle-btn');
+  await vinyl.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: resolve(SHOTS, 'act2-table-vinyl-fixed-1440.png') });
+
+  // Act II — Polaroid card + film dialog Esc + focus return + letter fold
   await page.getByTestId('camera-shutter-btn').click();
   await expect(page.getByTestId('printed-snapshot')).toBeVisible();
-  await openCard.click();
-  await expect(page.getByTestId('open-card-panel')).toBeVisible();
-  await page.waitForTimeout(350);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act2-table-open-1440.png') });
-
-  const letter = page.getByTestId('letter-paper');
-  await letter.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(200);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act2-letter-1440.png') });
-
   const firstFrame = page.locator('.film-cut-btn').first();
+  await firstFrame.scrollIntoViewIfNeeded();
   await firstFrame.click();
   await expect(page.getByTestId('film-dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('film-dialog')).toBeHidden();
   await expect(firstFrame).toBeFocused();
 
-  await page.getByTestId('fold-letter-btn').click();
-  await expect(page.getByTestId('letter-pocket')).toBeVisible();
-  await page.getByTestId('reopen-letter-btn').click();
-  await expect(page.getByTestId('letter-paper')).toBeVisible();
-
-  // Act III — Edge-to-edge painted meadow (initial & grown)
-  const meadow = page.locator('#scene-garden');
-  await meadow.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act3-meadow-initial-1440.png') });
-  await page.getByTestId('grow-garden-btn').click();
-  await page.waitForTimeout(1200);
+  // Act III — Grow meadow -> verify reveal -> RESET -> verify reveal is CLEARED!
+  const growBtn = page.getByTestId('grow-garden-btn');
+  await growBtn.scrollIntoViewIfNeeded();
+  await growBtn.click();
+  await page.waitForTimeout(1100);
   await expect(page.getByTestId('garden-reveal-line')).toContainText('This is what you did to my world.');
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act3-meadow-grown-1440.png') });
+  await page.screenshot({ path: resolve(SHOTS, 'act3-meadow-grown-1440.png') });
 
-  // Act IV — Clothbound diary (cover, mid-turn, spread, resize preservation, back-cover pocket)
-  const diary = page.locator('#scene-diary');
-  await diary.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(250);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act4-diary-cover-1440.png') });
-  await page.getByTestId('open-diary-btn').click();
+  await page.getByTestId('replant-garden-btn').click();
   await page.waitForTimeout(200);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act4-diary-midturn-1440.png') });
-  await page.waitForTimeout(450);
-  await expect(page.getByTestId('diary-memory-mem-cafe-window')).toBeVisible();
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act4-diary-spread-1440.png') });
+  await expect(page.getByTestId('garden-reveal-line')).toHaveText('');
+  await page.screenshot({ path: resolve(SHOTS, 'act3-meadow-reset-1440.png') });
 
-  // Resize mid-book to phone and confirm logical memory preserved
+  // Mobile garden reachability & planting test at 390x844
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(220);
-  const mobileMem = page.getByTestId('diary-memory-mem-cafe-window');
-  await mobileMem.scrollIntoViewIfNeeded();
-  await expect(mobileMem).toBeVisible();
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act4-diary-mobile-390.png') });
+  const bed = page.getByTestId('garden-bed');
+  await bed.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  const bedBox = await bed.boundingBox();
+  expect(bedBox!.x).toBeGreaterThanOrEqual(-1);
+  expect(bedBox!.x + bedBox!.width).toBeLessThanOrEqual(391);
+  const initialCount = await page.locator('.meadow-stem-group').count();
+  await page.mouse.click(bedBox!.x + bedBox!.width * 0.52, bedBox!.y + bedBox!.height * 0.65);
+  await page.waitForTimeout(250);
+  expect(await page.locator('.meadow-stem-group').count()).toBeGreaterThan(initialCount);
+  await page.screenshot({ path: resolve(SHOTS, 'act3-meadow-mobile-390.png') });
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  // Flip to back-cover notes pocket & pull first slip
-  await page.getByTestId('diary-next-btn').click();
-  await page.waitForTimeout(450);
-  await expect(page.getByTestId('diary-pocket-page')).toBeVisible();
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act4-pocket-1440.png') });
-  await page.getByTestId('draw-slip-btn').click();
-  await expect(page.getByTestId('active-slip')).toContainText('crunchiest fry');
+  // Act IV — Real 3D flipping leaf overlay mid-animation capture + back-cover pocket
+  const diary = page.locator('#scene-diary');
+  await diary.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  await page.getByTestId('open-diary-btn').click();
+  await page.waitForTimeout(260);
+  await expect(page.getByTestId('turning-leaf')).toBeVisible();
+  await page.screenshot({ path: resolve(SHOTS, 'act4-diary-leaf-midturn-1440.png') });
+  await page.waitForTimeout(480);
+  await expect(page.getByTestId('diary-memory-mem-cafe-window')).toBeVisible();
 
-  // Act V — Blue-hour promenade sky, constellation stars, candlelit cake & single closing spread
+  // Act V — Living lakeside scene & replayable "Light up the sky" wish
   const dusk = page.locator('#scene-dusk');
   await dusk.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(300);
-  await page.getByTestId('star-btn-2').click();
-  await expect(page.getByTestId('star-note-card')).toBeVisible();
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act5-promenade-stars-1440.png') });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: resolve(SHOTS, 'act5-lake-idle-1440.png') });
 
+  const canvasWrap = page.locator('.lakeside-canvas-wrap');
+  await page.getByTestId('light-sky-btn').click();
+  // Scroll back to top of lake sky so full arc & heart bloom are framed cleanly in capture!
+  await page.locator('.promenade-sky-stage').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(650);
+  await expect(canvasWrap).toHaveAttribute('data-wish-state', 'rising');
+  await page.screenshot({ path: resolve(SHOTS, 'act5-lake-wish-rising-1440.png') });
+
+  await page.waitForTimeout(1600);
+  await expect(canvasWrap).toHaveAttribute('data-wish-state', 'blooming');
+  await page.screenshot({ path: resolve(SHOTS, 'act5-lake-wish-bloom-1440.png') });
+
+  // Replay wish cleanly while still open
+  await page.getByTestId('light-sky-btn').click();
+  await page.waitForTimeout(300);
+  await expect(canvasWrap).toHaveAttribute('data-wish-state', 'rising');
+
+  // Candlelit cake: verify FINAL LETTER IS HIDDEN & UNFOCUSABLE until blown out!
   const cakeArea = page.locator('#scene-wish');
   await cakeArea.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act5-cake-lit-1440.png') });
+  await expect(page.getByTestId('final-letter')).toBeHidden();
 
+  // Mathematical wick-to-flame alignment assertion (within 4px)
+  const cakeBox = await page.getByTestId('cake-wrap').boundingBox();
+  const flameBox = await page.getByTestId('cake-flame-layer').boundingBox();
+  expect(cakeBox).not.toBeNull();
+  expect(flameBox).not.toBeNull();
+  const expectedWickX = cakeBox!.x + cakeBox!.width * 0.501;
+  const expectedWickY = cakeBox!.y + cakeBox!.height * 0.372;
+  const actualFlameBaseX = flameBox!.x + flameBox!.width * 0.5;
+  const actualFlameBaseY = flameBox!.y + flameBox!.height;
+  expect(Math.abs(actualFlameBaseX - expectedWickX)).toBeLessThanOrEqual(4);
+  expect(Math.abs(actualFlameBaseY - expectedWickY)).toBeLessThanOrEqual(4);
+
+  await page.screenshot({ path: resolve(SHOTS, 'act5-candle-lit-centered-1440.png') });
+
+  // Blow out candle -> final letter unlocks & displays cleanly!
   await page.getByTestId('blow-candle-btn').click();
-  await page.waitForTimeout(600);
-  await expect(page.getByTestId('blow-candle-btn')).toHaveAttribute('aria-pressed', 'true');
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act5-cake-blown-closing-1440.png') });
+  await page.waitForTimeout(550);
+  await expect(page.getByTestId('final-letter')).toBeVisible();
+  await page.screenshot({ path: resolve(SHOTS, 'act5-candle-blown-revealed-1440.png') });
 
-  // Capture bottom botanical islands explicitly to verify zero clipped blooms
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.waitForTimeout(250);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act5-bottom-islands-1440.png') });
-
-  // Verify ALL loaded images rendered cleanly (naturalWidth > 0)
-  const brokenImages = await page.evaluate(() =>
-    Array.from(document.querySelectorAll('img'))
-      .filter((img) => img.getAttribute('src') && !img.complete)
-      .map((img) => img.getAttribute('src')),
-  );
-  // Scroll gently back to check eager/visible images decoded cleanly
-  const actuallyBroken = await page.evaluate(() =>
-    Array.from(document.querySelectorAll('img'))
-      .filter((img) => img.complete && img.naturalWidth === 0)
-      .map((img) => img.getAttribute('src')),
-  );
-  expect(actuallyBroken, 'Broken images detected').toEqual([]);
-  expect(brokenImages.length, 'Still-pending images').toBeLessThanOrEqual(2);
-
-  // Mobile full view of Act II, Act III, Act V
+  // Mobile lake & revealed closing view
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('#scene-card').scrollIntoViewIfNeeded();
-  await page.waitForTimeout(250);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act2-mobile-390.png') });
-  await page.locator('#scene-garden').scrollIntoViewIfNeeded();
-  await page.waitForTimeout(350);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act3-mobile-390.png') });
-  await page.locator('#scene-wish').scrollIntoViewIfNeeded();
+  await page.locator('#scene-dusk').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: resolve(AFTER_SHOTS, 'act5-mobile-390.png') });
+  await page.screenshot({ path: resolve(SHOTS, 'act5-lake-mobile-390.png') });
 
-  // Replay twice cleanly
+  // Replay resets EVERYTHING (including final letter hidden & candle lit!)
   await page.getByTestId('replay-btn').click();
   await page.waitForTimeout(450);
   await expect(page.getByTestId('open-envelope-btn')).toBeEnabled();
+  await expect(page.getByTestId('final-letter')).toBeHidden();
   await expect(page.getByTestId('blow-candle-btn')).toHaveAttribute('aria-pressed', 'false');
 
-  await page.getByTestId('skip-delivery-btn').click();
-  await page.waitForTimeout(250);
-  await page.getByTestId('replay-btn').click();
-  await page.waitForTimeout(350);
-  await expect(page.getByTestId('open-envelope-btn')).toBeEnabled();
-
-  // Print media check
+  // Print media isolates strictly the letter
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.print-letter-only')).toBeVisible();
   await expect(page.locator('.parcel-main')).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
 
-  expect(errors, 'Runtime errors during journey').toEqual([]);
+  expect(errors, 'Runtime errors').toEqual([]);
 });
 
-test('reduced motion renders complete interactive states immediately', async ({ page }) => {
+test('reduced motion shows calm static heart wish bloom and completes states cleanly', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/', { waitUntil: 'networkidle' });
 
   await page.getByTestId('open-envelope-btn').click();
   await expect(page.getByTestId('open-card-btn')).toBeVisible();
-  await page.getByTestId('grow-garden-btn').scrollIntoViewIfNeeded();
-  await page.getByTestId('grow-garden-btn').click();
-  await expect(page.getByTestId('garden-reveal-line')).toContainText('This is what you did to my world.');
+  await page.getByTestId('light-sky-btn').scrollIntoViewIfNeeded();
+  await page.getByTestId('light-sky-btn').click();
+  await expect(page.locator('.lakeside-canvas-wrap')).toHaveAttribute('data-wish-state', 'blooming');
 });

@@ -1,19 +1,26 @@
 # Changelog
 
-## v1.0.0 — 2026-12-22
+## v1.1 (branch `improve/birthday-v1-1`) — 2026-12-23
 
-Initial complete release of **A Little Universe Called You** (5-act gouache & editorial redesign):
+Continuation & final polish release branched cleanly from `main` (`3204c55b99ef0267217700909d0321b1448ef5cc` / `v1.0.0`):
 
 ### Added
-- **5-Act Editorial Architecture** replacing the initial 10-card prototype layout:
-  - Act I (`Act1Delivery.tsx`): Asymmetric sunlit tabletop with diagonal window light, tilted handmade rose envelope, uneven backing papers, tucked café photograph, alpha-cutout botanical sprig, butterfly stamp, cancellation ink, and embossed wax seal.
-  - Act II (`Act2TableSpread.tsx`): Faint woven mint linen spread with alpha-cutout vinyl sleeve/record, alpha-cutout instant camera ejecting developing prints, large taped Polaroid card, torn ivory letter stationery with fold crease, angled 3-frame cohesive filmstrip, and accessible modal dialog (`Escape` + focus return).
-  - Act III (`Act3Meadow.tsx`): Seamless torn-paper transition into full-width painted meadow horizon, leaning Polaroid, 6 balanced wildflower species, tap-to-plant stems, keyboard `Grow them all` / `Start fresh`, and one-time reveal message.
-  - Act IV (`Act4Diary.tsx`): Clothbound sage hardcover diary with stitched border, ribbon tail, page block stack, distinct per-memory editorial layouts (tucked café receipt on memory 2), CSS 3D spine turn, single clean navigation bar, resize-safe logical index, and integrated back-cover notes pocket with visible peeking slips.
-  - Act V (`Act5Night.tsx`): Painted blue-hour promenade with 3 irregular interactive stars living directly inside the sky, single accessible text-list toggle, painted candlelit cake with separate live flame/halo/smoke layers, unified signed closing spread, optional real `<audio>` voice player, and asymmetric midnight botanical islands.
-- **9 Cohesive Gouache & Coloured-Pencil WebP Paintings** (`public/media/demo/*.webp`), including true alpha-transparent cutouts for the botanical sprig, camera, and vinyl sleeve.
-- **Skiper UI `@skiper-ui/skiper40`** adapted cleanly for Vite + React with Tailwind v4 utilities layer (`src/components/ui/skiper-ui/skiper40.tsx`) and attribution.
-- **Original Web Audio Music Box (`Paper Waltz`)** with default-silent toggle, visibility pause/resume, voice ducking, paper foley, and chime effects.
-- **Single-source personalization** (`src/content/gift.ts`) + validation (`src/content/validate.ts`) + `npm run check:content -- --strict`.
-- **Clean print stylesheet** (`src/styles/print.css`) isolating strictly the letter and signature.
-- **Automated test suite** (Vitest unit tests + Playwright 6-viewport E2E & screenshot QA).
+- **Living Lakeside Scene & `"Light up the sky"` Birthday Wish (`src/components/LakesideWishCanvas.tsx`):**
+  - High-DPI (`dpr <= 2`), visibility-paused (`IntersectionObserver` + `document.hidden`), reduced-motion-safe HTML5 Canvas 2D layer synced to measured coordinates inside `public/media/demo/promenade-dusk.webp`.
+  - Independent undulating reflections strictly below the crescent moon (`x = 75.92%`) and 8 distant warm harbour lights (`x = 2.5%–38.2%`).
+  - Gentle horizontal water ripples and breathing ambient shoreline motes.
+  - Replayable `"Light up the sky"` choreography: golden ember trail rises from the bench → blooms into an **isotropic heart-shaped golden spark burst** (consistent aspect ratio across desktop & mobile!) → casts real-time mirrored golden shimmer directly on the water surface → settles back to calm stillness.
+
+### Fixed
+- **Candle flame alignment (`Act5Night.tsx` + `theme.css`):** Measured exact wick coordinates in `prop-cake.webp` (`top_wax 49.88%, 38.17%`, `top_wick 50.33%, 35.61%`), locked flame base at `(50.1%, 37.2%)` with `object-fit: cover` inside `aspect-ratio: 1 / 1`, verified mathematically in Playwright (`<= 4px` error).
+- **Final letter prematurely visible (`Act5Night.tsx`):** Kept `.closing-signed-letter` genuinely hidden (`hidden`, `aria-hidden="true"`, unfocusable) until `"Blow out the candle"` (with optional unobtrusive `"Read final note"` link). Cake sits centered while lit and smoothly opens into the 2-column closing spread once extinguished.
+- **Garden reset leaving reveal message visible (`Act3Meadow.tsx`):** `handleRestart()` now resets `revealedOnce` to `false`, resets `plantCounterRef`, increments `resetCycle` key to cleanly re-sprout starter stems, and clears reveal text.
+- **Mobile garden reachability & coordinate mapping (`Act3Meadow.tsx`):** Switched to `onPointerUp`, clamped local `xPercent` to `6–94%`, verified zero clipping & live touch/mouse planting at `390×844`.
+- **Real 3D diary page-turn (`Act4Diary.tsx` + `theme.css`):** Added dedicated spine-anchored flipping paper leaf overlay (`transform-origin` at spine, `backface-visibility: hidden`, travelling bending sheen & shadow, `640ms` curve) without duplicating accessible DOM nodes; captured mid-turn screenshot at ~`88°`.
+- **Vinyl sleeve alpha cutout leak (`public/media/demo/prop-vinyl-sleeve.webp`):** Re-cut with tighter tolerance + warm-bias rejection so the cream parchment sleeve stays 100% opaque while removing the mint background (`66.6 kB → 16.4 kB`).
+- **Mobile & ultrawide opening composition (`theme.css`):** Tightened Act I mobile spacing (`360×800`, `390×844`) and fixed `1920×1080` two-line dedication wrapping (`Someone saved / this for you.`).
+- **Regression tests (`tests/e2e/album.spec.ts`):** Expanded to test `360×800`, `390×844`, `430×932`, `768×1024`, `1440×900`, `1920×1080`, wick-to-flame math, garden reset clearing reveal line, mobile garden planting, 3D turning leaf presence, gated final letter, replayable wish animation, print isolation, replay twice, and reduced motion.
+
+## v1.0.0 — 2026-12-22
+
+Initial five-act gouache & editorial redesign released on `main`.

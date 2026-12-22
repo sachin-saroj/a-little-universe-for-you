@@ -30,10 +30,11 @@ function useIsWideSpread(): boolean {
 }
 
 /**
- * Act IV — A clothbound diary someone actually handled.
- * Single hardcover book on the sunlit tabletop with stitched spine, worn corners,
- * ribbon bookmark, distinct editorial layout per memory, AND the handwritten notes
- * pocket built right into the inside back cover (first slip peeks out visibly!).
+ * Act IV — Clothbound hardcover diary with genuine physical 3D spine page-turn leaf overlay.
+ * - Real flipping paper leaf rotates around the center spine (backface-visibility hidden,
+ *   dynamic bending highlight & travelling shadow) without duplicating accessible DOM nodes.
+ * - Single clean navigation bar, resize-safe logical index, directional swipe only,
+ *   and back-cover notes pocket with visible peeking slips.
  */
 export const Act4Diary: React.FC<Act4DiaryProps> = ({
   content,
@@ -59,14 +60,15 @@ export const Act4Diary: React.FC<Act4DiaryProps> = ({
   }, [content.diary.memories]);
 
   const [activeUnitIndex, setActiveUnitIndex] = useState(0);
-  const [turnDir, setTurnDir] = useState<'next' | 'prev' | null>(null);
+  const [turnAnim, setTurnAnim] = useState<{ dir: 'next' | 'prev'; id: number } | null>(null);
   const [drawnSlipIndex, setDrawnSlipIndex] = useState<number>(-1);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const turnTimerRef = useRef<number | null>(null);
+  const turnCounterRef = useRef(0);
 
   useEffect(() => {
     setActiveUnitIndex(0);
-    setTurnDir(null);
+    setTurnAnim(null);
     setDrawnSlipIndex(-1);
   }, [resetToken]);
 
@@ -96,24 +98,31 @@ export const Act4Diary: React.FC<Act4DiaryProps> = ({
 
   const triggerTurn = (direction: 'next' | 'prev', targetIdx: number) => {
     onPaperFoley();
-    setActiveUnitIndex(targetIdx);
     if (reducedMotion) {
-      setTurnDir(null);
+      setActiveUnitIndex(targetIdx);
+      setTurnAnim(null);
       return;
     }
-    setTurnDir(direction);
+    turnCounterRef.current += 1;
+    setTurnAnim({ dir: direction, id: turnCounterRef.current });
+    // Swap logical content right as the physical paper leaf crosses 90° (~290ms)
     if (turnTimerRef.current !== null) window.clearTimeout(turnTimerRef.current);
-    turnTimerRef.current = window.setTimeout(() => setTurnDir(null), 580);
+    window.setTimeout(() => {
+      setActiveUnitIndex(targetIdx);
+    }, 220);
+    turnTimerRef.current = window.setTimeout(() => {
+      setTurnAnim(null);
+    }, 660);
   };
 
   const goPrev = () => {
-    if (!canPrev) return;
+    if (!canPrev || turnAnim) return;
     const prev = spreadRanges[currentRangeIdx - 1];
     if (prev) triggerTurn('prev', prev.start);
   };
 
   const goNext = () => {
-    if (!canNext) return;
+    if (!canNext || turnAnim) return;
     const next = spreadRanges[currentRangeIdx + 1];
     if (next) triggerTurn('next', next.start);
   };
@@ -146,7 +155,8 @@ export const Act4Diary: React.FC<Act4DiaryProps> = ({
     }
   };
 
-  const activeSlip = drawnSlipIndex >= 0 && drawnSlipIndex < slips.length ? slips[drawnSlipIndex] : null;
+  const activeSlip =
+    drawnSlipIndex >= 0 && drawnSlipIndex < slips.length ? slips[drawnSlipIndex] : null;
   const firstPreviewSlip = slips[0];
 
   const handlePullSlip = () => {
@@ -156,11 +166,7 @@ export const Act4Diary: React.FC<Act4DiaryProps> = ({
   };
 
   return (
-    <section
-      id="scene-diary"
-      className="act act-diary"
-      aria-label="Clothbound memory diary"
-    >
+    <section id="scene-diary" className="act act-diary" aria-label="Clothbound memory diary">
       <div
         className="diary-table-wrap"
         tabIndex={0}
@@ -169,14 +175,26 @@ export const Act4Diary: React.FC<Act4DiaryProps> = ({
         onTouchEnd={handleTouchEnd}
         data-testid="diary-book"
       >
-        {/* Subtle clothboard backing & hanging oxblood ribbon */}
         <div
           className={`cloth-book ${visibleUnits.length === 2 ? 'is-spread' : 'is-single'} ${
-            turnDir ? `turn-${turnDir}` : ''
+            turnAnim ? `is-turning-${turnAnim.dir}` : ''
           }`}
         >
           <span className="cloth-ribbon-tail" aria-hidden="true" />
           {visibleUnits.length === 2 ? <div className="cloth-spine-shadow" aria-hidden="true" /> : null}
+
+          {/* Dedicated physical 3D flipping paper leaf overlay (purely visual, aria-hidden) */}
+          {turnAnim ? (
+            <div
+              key={turnAnim.id}
+              className={`turning-leaf leaf-${turnAnim.dir}`}
+              aria-hidden="true"
+              data-testid="turning-leaf"
+            >
+              <div className="leaf-face leaf-front" />
+              <div className="leaf-face leaf-back" />
+            </div>
+          ) : null}
 
           {visibleUnits.map((unit) => {
             if (unit.kind === 'cover') {
@@ -211,7 +229,6 @@ export const Act4Diary: React.FC<Act4DiaryProps> = ({
                 >
                   <h3 className="pocket-page-heading">{content.littleThings.heading}</h3>
 
-                  {/* Visible peeking note slips inside the back cover */}
                   <div className="inside-pocket-stack">
                     {activeSlip ? (
                       <article
@@ -259,7 +276,7 @@ export const Act4Diary: React.FC<Act4DiaryProps> = ({
                   </div>
 
                   <a href="#scene-dusk" className="quiet-text-link pocket-onward-link">
-                    To the evening promenade ↓
+                    To the evening lake ↓
                   </a>
                 </div>
               );
@@ -309,7 +326,6 @@ export const Act4Diary: React.FC<Act4DiaryProps> = ({
         </div>
         <div className="cloth-page-block" aria-hidden="true" />
 
-        {/* Single clean navigation bar (zero duplicate buttons) */}
         <nav className="diary-single-nav" aria-label="Diary pages">
           <button
             type="button"

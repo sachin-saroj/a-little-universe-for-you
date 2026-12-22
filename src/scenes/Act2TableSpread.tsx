@@ -384,7 +384,7 @@ export const Act2TableSpread: React.FC<Act2TableSpreadProps> = ({
         </div>
       ) : null}
 
-      {/* Deckled torn-paper lower edge leading seamlessly into Act III Meadow */}
+      {/* Deckled torn-paper lower edge leading directly into Act III Meadow */}
       <div className="torn-edge-bottom" aria-hidden="true" />
     </section>
   );

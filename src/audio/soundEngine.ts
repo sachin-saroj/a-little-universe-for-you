@@ -14,7 +14,7 @@ interface NoteEvent {
   gain: number;
 }
 
-// Original gentle 3/4 music-box motif in D major (warm, nostalgic, loops seamlessly).
+// Original gentle 3/4 music-box motif in D major (warm, nostalgic, continuous loop).
 const WALTZ_MOTIF: NoteEvent[] = [
   // Bar 1 (Dmaj7)
   { freq: 293.66, beat: 0, duration: 2.2, gain: 0.085 },

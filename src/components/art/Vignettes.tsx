@@ -287,7 +287,7 @@ interface MemoryMediaProps {
 
 /**
  * Displays a local photo with optional mobile crop and focal point,
- * falling back seamlessly to its matching illustrated vignette on missing/broken media.
+ * falling back cleanly to its matching illustrated vignette on missing/broken media.
  */
 export const MemoryMedia: React.FC<MemoryMediaProps> = ({
   artwork,

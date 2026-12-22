@@ -3,6 +3,7 @@ import type { GiftContent } from '../content/gift';
 import { FlowerHead } from '../components/art/Botanicals';
 import type { PlantSpec } from '../lib/botanicalSpecs';
 import { ButterflyMotif } from '../components/art/ButterflyMotif';
+import { LakesideWishCanvas, type WishPhase } from '../components/LakesideWishCanvas';
 import { Link000, Link003 } from '@/components/ui/skiper-ui/skiper40';
 
 interface Act5NightProps {
@@ -21,9 +22,12 @@ const STAR_FREQS = [523.25, 659.25, 783.99];
 
 /**
  * Act V — The night in the last photo.
- * Seamless blue-hour seaside promenade with 3 irregular interactive stars living INSIDE the actual sky,
- * foreground painted candlelit birthday cake with separate live flame/smoke/glow layers,
- * and ONE signed closing spread framed by asymmetric botanical islands (zero clipped blooms!).
+ * 1. Living lakeside evening canvas (water reflections synced to moon & harbour lights,
+ *    drifting ripples, motes, and replayable "Light up the sky" heart spark bloom).
+ * 2. Three interactive stars living directly inside the actual sky.
+ * 3. Candlelit cake with flame base pixel-locked to measured wick (50.1%, 37.2%).
+ * 4. Final signed closing letter genuinely HIDDEN (unfocusable & aria-hidden) until the
+ *    candle is blown out — preventing premature disclosure!
  */
 export const Act5Night: React.FC<Act5NightProps> = ({
   content,
@@ -39,8 +43,10 @@ export const Act5Night: React.FC<Act5NightProps> = ({
   const [activeStarId, setActiveStarId] = useState<string | null>(null);
   const [showAllStarText, setShowAllStarText] = useState(false);
   const [lit, setLit] = useState(true);
+  const [letterRevealed, setLetterRevealed] = useState(false);
+  const [wishTrigger, setWishTrigger] = useState(0);
+  const [wishPhase, setWishPhase] = useState<WishPhase>('idle');
 
-  // Optional voice note state (only rendered when audioPath is configured)
   const audioPath = content.message.voice.audioPath;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [voicePlaying, setVoicePlaying] = useState(false);
@@ -53,6 +59,9 @@ export const Act5Night: React.FC<Act5NightProps> = ({
     setActiveStarId(null);
     setShowAllStarText(false);
     setLit(true);
+    setLetterRevealed(false);
+    setWishTrigger(0);
+    setWishPhase('idle');
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -70,10 +79,16 @@ export const Act5Night: React.FC<Act5NightProps> = ({
   const handleToggleCandle = () => {
     if (lit) {
       setLit(false);
+      setLetterRevealed(true);
       onBlowChime();
     } else {
       setLit(true);
     }
+  };
+
+  const handleLightSky = () => {
+    setWishTrigger((n) => n + 1);
+    onStarChime(659.25);
   };
 
   const handleToggleVoice = async () => {
@@ -96,17 +111,18 @@ export const Act5Night: React.FC<Act5NightProps> = ({
     }
   };
 
-  // Asymmetric left & right botanical islands drawn from the user's planted meadow species
   const leftIsland = plantedFlowers.slice(0, 5);
   const rightIsland = plantedFlowers.slice(Math.max(1, plantedFlowers.length - 5));
 
   return (
     <section
       id="scene-dusk"
-      className={`act act-night ${lit ? 'candle-is-lit' : 'candle-is-out'}`}
-      aria-label="Evening promenade, wish and closing letter"
+      className={`act act-night ${lit ? 'candle-is-lit' : 'candle-is-out'} ${
+        letterRevealed ? 'letter-is-revealed' : 'letter-is-sealed'
+      }`}
+      aria-label="Living evening lake, birthday wish and closing letter"
     >
-      {/* Part A: Full-bleed painted blue-hour promenade with stars living INSIDE the actual sky */}
+      {/* Part A: Continuously living lakeside scene with Canvas reflections & "Light up the sky" */}
       <div className="promenade-sky-stage">
         <img
           src={content.quietPhoto.photo ?? '/media/demo/promenade-dusk.webp'}
@@ -117,10 +133,16 @@ export const Act5Night: React.FC<Act5NightProps> = ({
           height={810}
         />
 
-        {/* Quiet quote resting inside the open dark upper-left sky */}
+        <LakesideWishCanvas
+          wishTrigger={wishTrigger}
+          candleOut={!lit}
+          reducedMotion={reducedMotion}
+          onWishPhaseChange={setWishPhase}
+        />
+
         <p className="promenade-sky-quote">{content.quietPhoto.caption}</p>
 
-        {/* Three irregular interactive stars directly inside the painted night sky */}
+        {/* Subtle constellation lines connecting the 3 sky stars */}
         <svg
           viewBox="0 0 100 50"
           preserveAspectRatio="none"
@@ -169,7 +191,6 @@ export const Act5Night: React.FC<Act5NightProps> = ({
           );
         })}
 
-        {/* Quiet note card floats gently when a star is selected */}
         {activeStar ? (
           <article className="sky-star-note" aria-live="polite" data-testid="star-note-card">
             <h3>{activeStar.title}</h3>
@@ -185,8 +206,19 @@ export const Act5Night: React.FC<Act5NightProps> = ({
         ) : null}
       </div>
 
-      {/* Single quiet accessible text alternative for all three star notes */}
-      <div className="star-alt-wrap">
+      {/* Quiet controls strip beneath lake horizon: "Light up the sky" + accessible text alternative */}
+      <div className="lake-wish-bar">
+        <button
+          type="button"
+          className="lake-sky-btn"
+          onClick={handleLightSky}
+          data-testid="light-sky-btn"
+        >
+          {wishPhase === 'rising' || wishPhase === 'blooming'
+            ? 'Make a quiet wish…'
+            : 'Light up the sky'}
+        </button>
+
         <button
           type="button"
           className="night-inline-link"
@@ -195,21 +227,22 @@ export const Act5Night: React.FC<Act5NightProps> = ({
         >
           {showAllStarText ? 'Hide star notes' : 'Read the three star notes'}
         </button>
-        {showAllStarText ? (
-          <ul className="star-notes-list">
-            {stars.map((s) => (
-              <li key={s.id}>
-                <strong>{s.title} —</strong> {s.body}
-              </li>
-            ))}
-          </ul>
-        ) : null}
       </div>
 
-      {/* Part B: Candlelit Still-Life Cake -> reveals single signed closing spread */}
-      <div id="scene-wish" className="night-cake-closing">
+      {showAllStarText ? (
+        <ul className="star-notes-list">
+          {stars.map((s) => (
+            <li key={s.id}>
+              <strong>{s.title} —</strong> {s.body}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {/* Part B: Candlelit cake still life -> reveals signed closing letter ONLY after candle blows out */}
+      <div id="scene-wish" className={`night-cake-closing ${letterRevealed ? 'split-revealed' : 'centered-candle'}`}>
         <div className="cake-still-life-stage">
-          <div className="cake-art-wrap">
+          <div className="cake-art-wrap" data-testid="cake-wrap">
             <img
               src="/media/demo/prop-cake.webp"
               alt="Handmade cream-frosted birthday cake with oxblood berries and a single taper candle on a blue-rimmed porcelain plate"
@@ -219,22 +252,26 @@ export const Act5Night: React.FC<Act5NightProps> = ({
               height={820}
             />
 
-            {/* Separate live radial illumination, flame, and smoke pinned accurately over wick */}
-            <div className="cake-live-flame-layer" aria-hidden="true">
+            {/* Flame anchor mathematically pinned to measured wick top (50.1%, 37.2%) */}
+            <div
+              className="cake-live-flame-layer"
+              data-testid="cake-flame-layer"
+              aria-hidden="true"
+            >
               <div className="cake-candle-halo" />
               <svg viewBox="0 0 60 100" className="cake-flame-svg" fill="none">
                 <g className="live-flame-group">
                   <path
-                    d="M30 18 C42 40 40 62 30 66 C20 62 18 40 30 18 Z"
+                    d="M30 28 C41 52 39 88 30 96 C21 88 19 52 30 28 Z"
                     fill="#F4A84E"
                   />
                   <path
-                    d="M30 34 C35 46 34 60 30 63 C26 60 25 46 30 34 Z"
+                    d="M30 48 C35 64 34 86 30 92 C26 86 25 64 30 48 Z"
                     fill="#FFF3D2"
                   />
                 </g>
                 <path
-                  d="M30 66 C24 52 38 42 31 28 C25 14 36 6 33 -4"
+                  d="M30 94 C24 76 38 62 31 44 C25 28 36 16 33 4"
                   stroke="#FFD7B1"
                   strokeWidth="2.1"
                   strokeLinecap="round"
@@ -248,19 +285,37 @@ export const Act5Night: React.FC<Act5NightProps> = ({
             {lit ? content.wish.prompt : content.wish.afterBlowLine}
           </p>
 
-          <button
-            type="button"
-            className="night-wax-btn"
-            onClick={handleToggleCandle}
-            aria-pressed={!lit}
-            data-testid="blow-candle-btn"
-          >
-            {lit ? 'Blow out the candle' : 'Light it again'}
-          </button>
+          <div className="cake-btn-row">
+            <button
+              type="button"
+              className="night-wax-btn"
+              onClick={handleToggleCandle}
+              aria-pressed={!lit}
+              data-testid="blow-candle-btn"
+            >
+              {lit ? 'Blow out the candle' : 'Light it again'}
+            </button>
+            {!letterRevealed ? (
+              <button
+                type="button"
+                className="night-inline-link"
+                onClick={() => setLetterRevealed(true)}
+                data-testid="reveal-letter-skip-btn"
+              >
+                Read final note
+              </button>
+            ) : null}
+          </div>
         </div>
 
-        {/* Single final signed letter replacing separate redundant box & footer */}
-        <div id="scene-closing" className="closing-signed-letter">
+        {/* Final signed closing letter — genuinely hidden & unfocusable until candle is blown out! */}
+        <div
+          id="scene-closing"
+          className="closing-signed-letter"
+          hidden={!letterRevealed}
+          aria-hidden={!letterRevealed}
+          data-testid="final-letter"
+        >
           <h2 className="closing-dedication">
             <span>{content.hero.cardHeadlineLine1}</span>
             <span>{content.hero.cardHeadlineLine2}</span>
@@ -272,7 +327,6 @@ export const Act5Night: React.FC<Act5NightProps> = ({
             ))}
           </div>
 
-          {/* Voice note ONLY rendered when a real audio path is configured */}
           {audioPath && !audioError ? (
             <div className="night-voice-player" aria-label="Voice note">
               <audio
@@ -317,7 +371,9 @@ export const Act5Night: React.FC<Act5NightProps> = ({
               >
                 {showTranscript ? 'Hide transcript' : 'Read transcript'}
               </button>
-              {showTranscript ? <p className="voice-transcript-night">{content.message.voice.transcript}</p> : null}
+              {showTranscript ? (
+                <p className="voice-transcript-night">{content.message.voice.transcript}</p>
+              ) : null}
             </div>
           ) : null}
 
@@ -353,7 +409,7 @@ export const Act5Night: React.FC<Act5NightProps> = ({
         </div>
       </div>
 
-      {/* Asymmetric botanical islands grown from the same meadow species — generous top padding prevents clipped blooms! */}
+      {/* Asymmetric botanical islands grown from the user's planted meadow */}
       <div className="closing-islands-wrap" aria-hidden="true">
         <svg viewBox="0 0 1200 280" preserveAspectRatio="xMidYMax meet" className="closing-islands-svg">
           {leftIsland.map((p, idx) => {

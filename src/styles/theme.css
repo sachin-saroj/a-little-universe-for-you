@@ -316,8 +316,8 @@ input[type='range']:focus-visible {
 
 @media (min-width: 900px) {
   .act1-grid {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: 3rem;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.08fr);
+    gap: 2.5rem;
     padding: 0 2.2vw;
   }
 }
@@ -343,6 +343,13 @@ input[type='range']:focus-visible {
 
 .act1-title span {
   display: block;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .act1-title span {
+    white-space: normal;
+  }
 }
 
 .act1-title-accent {
@@ -363,13 +370,29 @@ input[type='range']:focus-visible {
 }
 
 /* Right parcel still-life cluster */
+@media (max-width: 899px) {
+  .act1-grid {
+    gap: 1.15rem;
+    padding: 0.75rem 0 0.5rem;
+    align-content: center;
+  }
+
+  .act1-parcel-cluster {
+    padding: 1.5rem 0 1rem;
+  }
+
+  .act1-secondary-action {
+    margin-top: 0.65rem;
+  }
+}
+
 .act1-parcel-cluster {
   position: relative;
   width: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: clamp(2rem, 5vh, 3.6rem) 0 1.4rem;
+  padding: clamp(1.5rem, 4vh, 3.2rem) 0 1.2rem;
 }
 
 /* Real painted botanical sprig tucked physically UNDER the envelope */
@@ -1354,17 +1377,78 @@ input[type='range']:focus-visible {
   z-index: 4;
 }
 
-.turn-next { animation: bookNext 560ms cubic-bezier(0.22, 1, 0.36, 1); }
-.turn-prev { animation: bookPrev 560ms cubic-bezier(0.22, 1, 0.36, 1); }
-
-@keyframes bookNext {
-  0% { opacity: 0.78; transform: rotateY(7deg) scale(0.992); }
-  100% { opacity: 1; transform: rotateY(0deg) scale(1); }
+/* Real dedicated 3D flipping paper leaf anchored at center book spine */
+.turning-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 8;
+  transform-style: preserve-3d;
+  pointer-events: none;
 }
 
-@keyframes bookPrev {
-  0% { opacity: 0.78; transform: rotateY(-7deg) scale(0.992); }
-  100% { opacity: 1; transform: rotateY(0deg) scale(1); }
+.turning-leaf.leaf-next {
+  left: 50%;
+  transform-origin: left center;
+  animation: flipLeafNext 640ms cubic-bezier(0.35, 0.08, 0.22, 1) forwards;
+}
+
+.turning-leaf.leaf-prev {
+  left: 0;
+  transform-origin: right center;
+  animation: flipLeafPrev 640ms cubic-bezier(0.35, 0.08, 0.22, 1) forwards;
+}
+
+.leaf-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 1px solid rgba(53, 39, 41, 0.14);
+}
+
+.leaf-front {
+  background: linear-gradient(
+    90deg,
+    #e5d7b8 0%,
+    #f6efde 18%,
+    #fbf5e7 72%,
+    #efe3c9 100%
+  );
+  box-shadow: -8px 0 26px rgba(53, 39, 41, 0.18);
+}
+
+.leaf-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(
+    270deg,
+    #e5d7b8 0%,
+    #f6efde 18%,
+    #fbf5e7 72%,
+    #efe3c9 100%
+  );
+  box-shadow: 8px 0 26px rgba(53, 39, 41, 0.18);
+}
+
+@keyframes flipLeafNext {
+  0% { transform: rotateY(0deg); filter: brightness(1); }
+  48% { transform: rotateY(-88deg); filter: brightness(0.92); }
+  100% { transform: rotateY(-178deg); filter: brightness(0.98); }
+}
+
+@keyframes flipLeafPrev {
+  0% { transform: rotateY(0deg); filter: brightness(1); }
+  48% { transform: rotateY(88deg); filter: brightness(0.92); }
+  100% { transform: rotateY(178deg); filter: brightness(0.98); }
+}
+
+@media (max-width: 819px) {
+  .turning-leaf {
+    width: 100%;
+    left: 0;
+    transform-origin: left center;
+  }
 }
 
 .cloth-cover-face {
@@ -1688,6 +1772,59 @@ input[type='range']:focus-visible {
   z-index: 3;
 }
 
+@media (max-width: 640px) {
+  .promenade-sky-quote {
+    font-size: 1.06rem;
+    max-width: 19ch;
+    left: 14px;
+    top: 12px;
+  }
+}
+
+.lakeside-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.lakeside-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.lake-wish-bar {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem 1.6rem;
+}
+
+.lake-sky-btn {
+  min-height: 44px;
+  padding: 0.55rem 1.35rem;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 215, 177, 0.48);
+  background: rgba(255, 215, 177, 0.12);
+  color: var(--apricot);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  transition: background-color 200ms ease, border-color 200ms ease, transform 160ms ease;
+}
+
+.lake-sky-btn:hover {
+  background: rgba(255, 215, 177, 0.22);
+  border-color: var(--apricot);
+  transform: translateY(-1px);
+}
+
 .promenade-constellation-svg {
   position: absolute;
   inset: 0;
@@ -1799,7 +1936,7 @@ input[type='range']:focus-visible {
   text-decoration-color: var(--rose);
 }
 
-/* Foreground painted candlelit cake & single signed closing letter */
+/* Foreground painted candlelit cake -> centered until blown out, then splits smoothly to reveal final letter */
 .night-cake-closing {
   max-width: 1120px;
   margin: 0 auto;
@@ -1808,13 +1945,42 @@ input[type='range']:focus-visible {
   grid-template-columns: minmax(0, 1fr);
   gap: 2.5rem;
   align-items: center;
+  justify-items: center;
+}
+
+.night-cake-closing.centered-candle .cake-still-life-stage {
+  max-width: 480px;
+  margin: 0 auto;
 }
 
 @media (min-width: 880px) {
-  .night-cake-closing {
+  .night-cake-closing.split-revealed {
     grid-template-columns: 0.95fr 1.05fr;
     gap: 3.5rem;
+    justify-items: stretch;
   }
+}
+
+.cake-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem 1.2rem;
+}
+
+.closing-signed-letter {
+  text-align: center;
+  animation: letterReveal 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.closing-signed-letter[hidden] {
+  display: none !important;
+}
+
+@keyframes letterReveal {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .cake-still-life-stage {
@@ -1834,7 +2000,7 @@ input[type='range']:focus-visible {
 .painted-cake-img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   mask-image: radial-gradient(ellipse 46% 47% at 50% 56%, black 60%, transparent 96%);
   -webkit-mask-image: radial-gradient(ellipse 46% 47% at 50% 56%, black 60%, transparent 96%);
   transition: filter 420ms ease;
@@ -1844,28 +2010,28 @@ input[type='range']:focus-visible {
   filter: brightness(0.76) saturate(0.86);
 }
 
-/* Separate live flame, glow & curling smoke positioned dead over painted wick */
+/* Flame base mathematically locked to measured wick tip inside 820x820 prop-cake.webp: (50.1%, 37.2%) */
 .cake-live-flame-layer {
   position: absolute;
-  left: 50%;
-  top: 35.8%;
-  width: 15%;
-  height: 22%;
-  transform: translate(-50%, -94%);
+  left: 50.1%;
+  top: 37.2%;
+  width: 10%;
+  height: 16%;
+  transform: translate(-50%, -100%);
   pointer-events: none;
 }
 
 .cake-candle-halo {
   position: absolute;
   left: 50%;
-  top: 56%;
-  width: 340%;
-  height: 280%;
+  top: 66%;
+  width: 440%;
+  height: 360%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(255, 215, 177, 0.42) 0%,
+    rgba(255, 215, 177, 0.44) 0%,
     rgba(244, 168, 78, 0.16) 36%,
     rgba(26, 23, 40, 0) 72%
   );
@@ -1884,7 +2050,7 @@ input[type='range']:focus-visible {
 }
 
 .live-flame-group {
-  transform-origin: 30px 66px;
+  transform-origin: 30px 96px;
   animation: liveFlicker 2.1s ease-in-out infinite;
   transition: opacity 280ms ease, transform 280ms ease;
 }

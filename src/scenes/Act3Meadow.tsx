@@ -4,9 +4,9 @@ import { FlowerHead } from '../components/art/Botanicals';
 import {
   BALANCED_SPECIES,
   createPlantSpec,
+  INITIAL_MEADOW_PLANTS,
   type PlantSpec,
 } from '../lib/botanicalSpecs';
-import { INITIAL_MEADOW_PLANTS } from '../lib/botanicalSpecs';
 import { ButterflyMotif } from '../components/art/ButterflyMotif';
 import { MemoryMedia } from '../components/art/Vignettes';
 import { hashString } from '../lib/random';
@@ -25,9 +25,9 @@ const REVEAL_THRESHOLD = 8;
 
 /**
  * Act III — The world grows around the print.
- * Full-width edge-to-edge painted meadow (NO rectangular box, NO 2/18 counter!).
- * A small Polaroid leans directly into painted sage grasses on the left;
- * interactive wildflower stems rise from local ground coordinates beneath the open sky copy.
+ * Full-width edge-to-edge painted meadow with accurate local pointer/touch planting,
+ * clean full reset (clears reveal message, counters, cycle key, and timers!), and
+ * zero mobile horizontal clipping at 360px/390px.
  */
 export const Act3Meadow: React.FC<Act3MeadowProps> = ({
   content,
@@ -38,11 +38,13 @@ export const Act3Meadow: React.FC<Act3MeadowProps> = ({
   onPaperFoley,
 }) => {
   const [revealedOnce, setRevealedOnce] = useState(false);
+  const [resetCycle, setResetCycle] = useState(0);
   const plantCounterRef = useRef(0);
   const bedRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setRevealedOnce(false);
+    setResetCycle((c) => c + 1);
     plantCounterRef.current = 0;
   }, [resetToken]);
 
@@ -52,17 +54,20 @@ export const Act3Meadow: React.FC<Act3MeadowProps> = ({
     }
   }, [plants.length, revealedOnce]);
 
-  const handlePlantAt = (event: React.MouseEvent<HTMLDivElement>) => {
+  const handlePlantAt = (event: React.PointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('button')) return;
     if (plants.length >= MAX_PLANTS) return;
 
     const rect = bedRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0) return;
 
-    const xPercent = ((event.clientX - rect.left) / rect.width) * 100;
+    const rawPct = ((event.clientX - rect.left) / rect.width) * 100;
+    const xPercent = Math.max(6, Math.min(94, rawPct));
     plantCounterRef.current += 1;
-    const id = `planted-${plantCounterRef.current}`;
-    const species = BALANCED_SPECIES[(plants.length + plantCounterRef.current) % BALANCED_SPECIES.length];
+    const id = `planted-${resetCycle}-${plantCounterRef.current}`;
+    const species =
+      BALANCED_SPECIES[(plants.length + plantCounterRef.current) % BALANCED_SPECIES.length];
+
     onPaperFoley();
     onPlantsChange([
       ...plants,
@@ -75,7 +80,7 @@ export const Act3Meadow: React.FC<Act3MeadowProps> = ({
     const slots = [7, 13, 20, 27, 34, 41, 48, 55, 62, 69, 76, 83, 89, 94];
     const full = slots.map((x, idx) =>
       createPlantSpec(
-        `full-${idx}`,
+        `full-${resetCycle}-${idx}`,
         x,
         hashString(`meadow-grow-${idx}`),
         reducedMotion ? 0 : idx * 45,
@@ -86,8 +91,16 @@ export const Act3Meadow: React.FC<Act3MeadowProps> = ({
   };
 
   const handleRestart = () => {
+    // Full state reset: clears planted flowers, reveal message, counters, and stem animation cycle!
     plantCounterRef.current = 0;
-    onPlantsChange(INITIAL_MEADOW_PLANTS);
+    setRevealedOnce(false);
+    setResetCycle((c) => c + 1);
+    onPlantsChange(
+      INITIAL_MEADOW_PLANTS.map((p, idx) => ({
+        ...p,
+        id: `reset-${Date.now()}-${idx}`,
+      })),
+    );
   };
 
   const butterflyTarget = plants[Math.min(1, plants.length - 1)] ?? INITIAL_MEADOW_PLANTS[0]!;
@@ -98,7 +111,6 @@ export const Act3Meadow: React.FC<Act3MeadowProps> = ({
       className="act act-meadow"
       aria-labelledby="garden-heading"
     >
-      {/* Full-bleed painted cotton-paper meadow horizon */}
       <img
         src="/media/demo/meadow-horizon.webp"
         alt=""
@@ -109,7 +121,6 @@ export const Act3Meadow: React.FC<Act3MeadowProps> = ({
         height={810}
       />
 
-      {/* Quiet upper parchment sky area strictly isolated above stems & keepsake */}
       <header className="meadow-sky-header">
         <h2 id="garden-heading" className="meadow-heading">
           {content.garden.heading}
@@ -142,13 +153,13 @@ export const Act3Meadow: React.FC<Act3MeadowProps> = ({
         </p>
       </header>
 
-      {/* Edge-to-edge planting ground with leaning Polaroid */}
+      {/* Edge-to-edge planting ground with leaning Polaroid (100% reachable on mobile!) */}
       <div
         ref={bedRef}
         className="meadow-ground-stage"
-        onClick={handlePlantAt}
+        onPointerUp={handlePlantAt}
         role="group"
-        aria-label="Interactive wildflower meadow. Click anywhere along the grass to plant flowers, or use the Grow them all button."
+        aria-label="Interactive wildflower meadow. Tap anywhere along the grass to plant flowers, or use Grow them all."
         data-testid="garden-bed"
       >
         <figure className="meadow-leaning-polaroid">
@@ -163,23 +174,25 @@ export const Act3Meadow: React.FC<Act3MeadowProps> = ({
           </figcaption>
         </figure>
 
+        {/* preserveAspectRatio="none" keeps xPercent mapped 1:1 to screen coordinates across 360px-1920px */}
         <svg
-          viewBox="0 0 1200 320"
-          preserveAspectRatio="xMidYMax slice"
+          key={resetCycle}
+          viewBox="0 0 1000 320"
+          preserveAspectRatio="xMidYMax meet"
           className="meadow-flowers-svg"
           aria-hidden="true"
           focusable="false"
         >
           {plants.map((plant) => {
-            const baseX = (plant.xPercent / 100) * 1200;
+            const baseX = (plant.xPercent / 100) * 1000;
             const baseY = 324;
-            const h = plant.height * 1.18;
+            const h = plant.height * 1.15;
             const topY = baseY - h;
-            const topX = baseX + plant.lean * 1.4;
-            const ctrlX = baseX + plant.lean * 0.4;
+            const topX = baseX + plant.lean * 1.1;
+            const ctrlX = baseX + plant.lean * 0.35;
             const ctrlY = baseY - h * 0.52;
             const leafY = baseY - h * 0.4;
-            const leafX = baseX + plant.lean * 0.25;
+            const leafX = baseX + plant.lean * 0.2;
 
             return (
               <g
@@ -197,14 +210,14 @@ export const Act3Meadow: React.FC<Act3MeadowProps> = ({
                   className="stem-draw"
                 />
                 <path
-                  d={`M ${leafX} ${leafY + 4} C ${leafX - 20} ${leafY + 2} ${leafX - 32} ${leafY - 16} ${leafX - 26} ${leafY - 26} C ${leafX - 14} ${leafY - 20} ${leafX - 4} ${leafY - 6} ${leafX} ${leafY - 2} Z`}
+                  d={`M ${leafX} ${leafY + 4} C ${leafX - 20} ${leafY + 2} ${leafX - 30} ${leafY - 14} ${leafX - 24} ${leafY - 24} C ${leafX - 12} ${leafY - 18} ${leafX - 4} ${leafY - 6} ${leafX} ${leafY - 2} Z`}
                   fill="#71815D"
                   stroke="rgba(53,39,41,0.34)"
                   strokeWidth="0.7"
                   className="leaf-unfold"
                 />
                 <path
-                  d={`M ${leafX} ${leafY - 10} C ${leafX + 18} ${leafY - 12} ${leafX + 30} ${leafY - 28} ${leafX + 24} ${leafY - 36} C ${leafX + 12} ${leafY - 28} ${leafX + 4} ${leafY - 18} ${leafX} ${leafY - 14} Z`}
+                  d={`M ${leafX} ${leafY - 10} C ${leafX + 18} ${leafY - 12} ${leafX + 28} ${leafY - 26} ${leafX + 22} ${leafY - 34} C ${leafX + 12} ${leafY - 26} ${leafX + 4} ${leafY - 18} ${leafX} ${leafY - 14} Z`}
                   fill="#83946E"
                   stroke="rgba(53,39,41,0.34)"
                   strokeWidth="0.7"
@@ -222,7 +235,7 @@ export const Act3Meadow: React.FC<Act3MeadowProps> = ({
                     seed={plant.seed}
                     cx={topX}
                     cy={topY}
-                    scale={plant.scale * 1.48}
+                    scale={plant.scale * 1.42}
                   />
                 </g>
               </g>
@@ -233,7 +246,7 @@ export const Act3Meadow: React.FC<Act3MeadowProps> = ({
         <span
           className="meadow-butterfly"
           style={{
-            left: `${Math.min(86, Math.max(12, butterflyTarget.xPercent + 2))}%`,
+            left: `${Math.min(86, Math.max(18, butterflyTarget.xPercent + 2))}%`,
             bottom: `${Math.min(72, Math.round((butterflyTarget.height / 240) * 60) + 12)}%`,
           }}
           aria-hidden="true"
