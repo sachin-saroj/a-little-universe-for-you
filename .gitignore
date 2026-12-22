@@ -1,0 +1,11 @@
+﻿node_modules
+dist
+dist-ssr
+*.local
+*.tsbuildinfo
+.env
+.env.*
+private-originals/
+qa/trace/
+test-results/
+playwright-report/
